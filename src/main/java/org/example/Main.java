@@ -26,7 +26,7 @@ public class Main {
 //                     new Object[]{"data/europe_travel_transport.csv"}).start();
             // mainContainer.createNewAgent("accommodationAgent1", "org.example.agents.AccommodationAgent",
             //         new Object[]{"data/europe_travel_accommodation.csv"}).start();
-            // mainContainer.createNewAgent("negotiationAgent", "org.example.agents.NegotiationAgent", null).start();
+            mainContainer.createNewAgent("negotiationAgent", "org.example.agents.NegotiationAgent", null).start();
 
         } catch (StaleProxyException e) {
             e.printStackTrace();
