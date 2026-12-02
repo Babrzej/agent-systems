@@ -24,13 +24,37 @@ public class PlannerAgent extends Agent {
                         TravelRequest req = (TravelRequest) msg.getContentObject();
                         System.out.println(getLocalName() + " received REQUEST from " + msg.getSender().getLocalName());
 
-                        List<TravelPlan> plans = buildPreliminaryPlans(req);
+                        ACLMessage tReq = new ACLMessage(ACLMessage.REQUEST);
+                        tReq.addReceiver(new jade.core.AID("transportAgent1", jade.core.AID.ISLOCALNAME));
+                        tReq.setContentObject(req);
+                        send(tReq);
+
+                        ACLMessage tReply = blockingReceive(
+                                MessageTemplate.and(
+                                        MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                                        MessageTemplate.MatchSender(new jade.core.AID("transportAgent1", jade.core.AID.ISLOCALNAME))
+                                ), 2000);
+
+                        List<TransportOffer> transportOffers = (tReply != null)
+                                ? (List<TransportOffer>) tReply.getContentObject()
+                                : List.of();
+
+                        AccommodationOffer hotel = new AccommodationOffer(
+                                "H01", "Central Hotel", req.getDestination(), 4, 8.7, 1.2, 95.0);
+
+                        List<TravelPlan> plans = new ArrayList<>();
+                        if (hotel.getNightlyPriceEur() <= req.getMaxHotelPerNightEur()) {
+                            for (TransportOffer t : transportOffers) {
+                                plans.add(new TravelPlan(t, hotel, req.getNights()));
+                            }
+                        }
 
                         ACLMessage reply = msg.createReply();
                         reply.setPerformative(ACLMessage.INFORM);
-                        reply.setContentObject((java.io.Serializable) plans);
+                        reply.setContentObject(new ArrayList<>(plans));
                         send(reply);
                         System.out.println(getLocalName() + " sent INFORM back to " + msg.getSender().getLocalName());
+
                     } catch (Exception e) {
                         e.printStackTrace();
                     }

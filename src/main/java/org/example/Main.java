@@ -22,8 +22,8 @@ public class Main {
             mainContainer.createNewAgent("userAgent", "org.example.agents.UserAgent", null).start();
 
             // Uncomment once teammates push their initial agent classes:
-            // mainContainer.createNewAgent("transportAgent1", "org.example.agents.TransportAgent",
-            //         new Object[]{"data/europe_travel_transport.csv"}).start();
+             mainContainer.createNewAgent("transportAgent1", "org.example.agents.TransportAgent", null).start();
+//                     new Object[]{"data/europe_travel_transport.csv"}).start();
             // mainContainer.createNewAgent("accommodationAgent1", "org.example.agents.AccommodationAgent",
             //         new Object[]{"data/europe_travel_accommodation.csv"}).start();
             // mainContainer.createNewAgent("negotiationAgent", "org.example.agents.NegotiationAgent", null).start();
