@@ -35,12 +35,14 @@ public class NegotiationAgent extends Agent {
                 ACLMessage msg = receive(MessageTemplate.MatchPerformative(ACLMessage.REQUEST));
                 if (msg != null) {
                     try {
+                        System.out.println(getLocalName() + " received REQUEST from " + msg.getSender().getLocalName());
                         TravelPlan plan = (TravelPlan) msg.getContentObject();
                         negotiatePlan(plan);
                         ACLMessage reply = msg.createReply();
                         reply.setPerformative(ACLMessage.INFORM);
                         reply.setContentObject(plan);
                         send(reply);
+                        System.out.println(getLocalName() + " sent INFORM back to " + msg.getSender().getLocalName());
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
@@ -61,15 +63,25 @@ public class NegotiationAgent extends Agent {
             req.addReceiver(seller);
             req.setContent(String.valueOf(offer));
             send(req);
+            System.out.println(getLocalName() + " sent " + ACLMessage.getPerformative(req.getPerformative())
+                    + " to " + seller.getLocalName() + " (offer: " + offer + ").");
 
             ACLMessage resp = blockingReceive(MessageTemplate.MatchSender(seller), 1500);
-            if (resp == null || resp.getPerformative() != ACLMessage.PROPOSE) break;
+            if (resp == null) {
+                System.out.println(getLocalName() + " did not receive response from " + seller.getLocalName() + ".");
+                break;
+            }
+            System.out.println(getLocalName() + " received " + ACLMessage.getPerformative(resp.getPerformative())
+                    + " from " + resp.getSender().getLocalName());
+            if (resp.getPerformative() != ACLMessage.PROPOSE) break;
 
             double sellerPrice = Double.parseDouble(resp.getContent().trim());
             if (sellerPrice < basePrice && (sellerPrice <= offer || round == MAX_ROUNDS)) {
                 ACLMessage accept = resp.createReply();
                 accept.setPerformative(ACLMessage.ACCEPT_PROPOSAL);
                 send(accept);
+                System.out.println(getLocalName() + " sent ACCEPT_PROPOSAL to " + seller.getLocalName()
+                        + " (price: " + sellerPrice + ").");
                 plan.getAccommodation().setNightlyPriceEur(sellerPrice);
                 plan.setNegotiated(true);
                 plan.recalculateTotalPrice();

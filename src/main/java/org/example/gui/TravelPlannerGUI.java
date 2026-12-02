@@ -11,21 +11,21 @@ import java.util.List;
 public class TravelPlannerGUI extends JFrame {
     private final JTextField originField = new JTextField("Krakow", 10);
     private final JTextField destField = new JTextField("Warsaw", 10);
-    private final JTextField maxTransportField = new JTextField("243.87", 8);
-    private final JTextField maxHotelField = new JTextField("199.25", 8);
+    private final JTextField maxTransportField = new JTextField("150", 8);
+    private final JTextField maxHotelField = new JTextField("75", 8);
     private final JTextField nightsField = new JTextField("5", 4);
     private final JTextArea outputArea = new JTextArea(10, 45);
 
     public TravelPlannerGUI(UserAgent userAgent) {
-        setTitle("Travel Planner - Checkpoint 1");
+        setTitle("Travel Planner");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout(8, 8));
 
         JPanel top = new JPanel(new FlowLayout());
         top.add(new JLabel("Origin:")); top.add(originField);
         top.add(new JLabel("Dest:")); top.add(destField);
-        top.add(new JLabel("Max Trans (€):")); top.add(maxTransportField);
-        top.add(new JLabel("Max Hotel (€):")); top.add(maxHotelField);
+        top.add(new JLabel("Max Transport (€):")); top.add(maxTransportField);
+        top.add(new JLabel("Max Accommodation (€):")); top.add(maxHotelField);
         top.add(new JLabel("Nights:")); top.add(nightsField);
 
         JButton sendBtn = new JButton("Send Request");

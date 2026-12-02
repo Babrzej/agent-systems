@@ -21,13 +21,16 @@ public class PlannerAgent extends Agent {
                 ACLMessage msg = receive(MessageTemplate.MatchPerformative(ACLMessage.REQUEST));
                 if (msg != null) {
                     try {
+                        // UserAgent: receive TravelRequest
                         TravelRequest req = (TravelRequest) msg.getContentObject();
                         System.out.println(getLocalName() + " received REQUEST from " + msg.getSender().getLocalName());
 
+                        // TransportAgent: request and receive transport offers
                         ACLMessage tReq = new ACLMessage(ACLMessage.REQUEST);
                         tReq.addReceiver(new jade.core.AID("transportAgent1", jade.core.AID.ISLOCALNAME));
                         tReq.setContentObject(req);
                         send(tReq);
+                        System.out.println(getLocalName() + " sent REQUEST to transportAgent1.");
 
                         ACLMessage tReply = blockingReceive(
                                 MessageTemplate.and(
@@ -35,20 +38,77 @@ public class PlannerAgent extends Agent {
                                         MessageTemplate.MatchSender(new jade.core.AID("transportAgent1", jade.core.AID.ISLOCALNAME))
                                 ), 2000);
 
-                        List<TransportOffer> transportOffers = (tReply != null)
-                                ? (List<TransportOffer>) tReply.getContentObject()
-                                : List.of();
+                        List<TransportOffer> transportOffers;
+                        if (tReply != null) {
+                            transportOffers = (List<TransportOffer>) tReply.getContentObject();
+                            System.out.println(getLocalName() + " received INFORM from " + tReply.getSender().getLocalName()
+                                    + " with " + transportOffers.size() + " offer(s).");
+                        } else {
+                            transportOffers = List.of();
+                            System.out.println(getLocalName() + " did not receive INFORM from transportAgent1.");
+                        }
 
-                        AccommodationOffer hotel = new AccommodationOffer(
-                                "H01", "Central Hotel", req.getDestination(), 4, 8.7, 1.2, 95.0);
+                        // AccommodationAgent: request and receive accommodation offers
+                        ACLMessage aReq = new ACLMessage(ACLMessage.REQUEST);
+                        aReq.addReceiver(new jade.core.AID("accommodationAgent1", jade.core.AID.ISLOCALNAME));
+                        aReq.setContentObject(req);
+                        send(aReq);
+                        System.out.println(getLocalName() + " sent REQUEST to accommodationAgent1.");
 
+                        ACLMessage aReply = blockingReceive(
+                                MessageTemplate.and(
+                                        MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                                        MessageTemplate.MatchSender(new jade.core.AID("accommodationAgent1", jade.core.AID.ISLOCALNAME))
+                                ), 2000);
+
+                        List<AccommodationOffer> accommodationOffers;
+                        if (aReply != null) {
+                            accommodationOffers = (List<AccommodationOffer>) aReply.getContentObject();
+                            System.out.println(getLocalName() + " received INFORM from " + aReply.getSender().getLocalName()
+                                    + " with " + accommodationOffers.size() + " offer(s).");
+                        } else {
+                            accommodationOffers = List.of();
+                            System.out.println(getLocalName() + " did not receive INFORM from accommodationAgent1.");
+                        }
+
+                        // Build TravelPlans
                         List<TravelPlan> plans = new ArrayList<>();
-                        if (hotel.getNightlyPriceEur() <= req.getMaxHotelPerNightEur()) {
+                        if (req.getNights() > 0) {
                             for (TransportOffer t : transportOffers) {
-                                plans.add(new TravelPlan(t, hotel, req.getNights()));
+                                for (AccommodationOffer hotel : accommodationOffers) {
+                                    TravelPlan plan = new TravelPlan(t, hotel, req.getNights());
+                                    if (plan.getTotalPriceEur() <= req.getTotalMaxBudget()) {
+                                        plans.add(plan);
+                                    }
+                                }
                             }
                         }
 
+                        //NegotiationAgent: negotiate first plan
+                        if (!plans.isEmpty()) {
+                            ACLMessage nReq = new ACLMessage(ACLMessage.REQUEST);
+                            nReq.addReceiver(new jade.core.AID("negotiationAgent", jade.core.AID.ISLOCALNAME));
+                            nReq.setContentObject(plans.get(0));
+                            send(nReq);
+                            System.out.println(getLocalName() + " sent REQUEST to negotiationAgent.");
+
+                            ACLMessage nReply = blockingReceive(
+                                    MessageTemplate.and(
+                                            MessageTemplate.MatchPerformative(ACLMessage.INFORM),
+                                            MessageTemplate.MatchSender(new jade.core.AID("negotiationAgent", jade.core.AID.ISLOCALNAME))
+                                    ), 6000);
+
+                            if (nReply != null) {
+                                TravelPlan negotiatedPlan = (TravelPlan) nReply.getContentObject();
+                                plans.set(0, negotiatedPlan);
+                                System.out.println(getLocalName() + " received INFORM from " + nReply.getSender().getLocalName()
+                                        + " (negotiated=" + negotiatedPlan.isNegotiated() + ").");
+                            } else {
+                                System.out.println(getLocalName() + " did not receive INFORM from negotiationAgent.");
+                            }
+                        }
+
+                        //UserAgent: send TravelPlans
                         ACLMessage reply = msg.createReply();
                         reply.setPerformative(ACLMessage.INFORM);
                         reply.setContentObject(new ArrayList<>(plans));
@@ -63,24 +123,5 @@ public class PlannerAgent extends Agent {
                 }
             }
         });
-    }
-
-    private List<TravelPlan> buildPreliminaryPlans(TravelRequest req) {
-        List<TravelPlan> feasible = new ArrayList<>();
-
-        // Sample offers matching CSV structure for Checkpoint 1 demo
-        TransportOffer t = new TransportOffer("T001", "TRAIN", "InterCity", req.getOrigin(), req.getDestination(), 160, 65.0);
-        AccommodationOffer a = new AccommodationOffer("H001", "Central Hotel", req.getDestination(), 4, 8.4, 1.5, 95.0);
-
-        TravelPlan plan = new TravelPlan(t, a, req.getNights());
-
-        // Initial budget & duration constraint validation
-        if (req.getNights() > 0
-                && t.getPriceEur() <= req.getMaxTransportEur()
-                && a.getNightlyPriceEur() <= req.getMaxHotelPerNightEur()
-                && plan.getTotalPriceEur() <= req.getTotalMaxBudget()) {
-            feasible.add(plan);
-        }
-        return feasible;
     }
 }

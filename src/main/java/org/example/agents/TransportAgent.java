@@ -23,12 +23,15 @@ public class TransportAgent extends Agent {
                 if (msg != null) {
                     try {
                         TravelRequest req = (TravelRequest) msg.getContentObject();
+                        System.out.println(getLocalName() + " received REQUEST from " + msg.getSender().getLocalName());
                         List<TransportOffer> matches = filterOffers(req);
+
 
                         ACLMessage reply = msg.createReply();
                         reply.setPerformative(ACLMessage.INFORM);
                         reply.setContentObject(new ArrayList<>(matches));
                         send(reply);
+                        System.out.println(getLocalName() + " sent INFORM back to " + msg.getSender().getLocalName());
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
